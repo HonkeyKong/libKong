@@ -4,7 +4,7 @@
 .data
 ; Zero-Page variables
 .org $00
-  .include "../../KongZP.asm"
+  .include "../../ZeroPage/MainZP.asm"
   .include "demo_zp.inc"
   .include "ggsound_zp.inc"
 
@@ -24,9 +24,9 @@
 .org $8000
   ; Throw some data and shit in here.
   .include "../../KongSetup.asm"
-  .include "../../KongPPU.asm"
+  .include "../../Video/KongPPU.asm"
   .include "../../KongMacros.asm"
-  .include "../../KongInput.asm"
+  .include "../../Input/KongInput.asm"
   .include "ggsound.inc"
 
 ; Hardcoding the palettes for now, though it's better practice
@@ -54,7 +54,7 @@ NameTable:
 
 ;.advance $C000
   .include "sprite_overlay.inc"
-  .include "../../KongRender.asm"
+  .include "../../Video/KongRender.asm"
   .include "ggsound.asm"
 
 
@@ -127,6 +127,11 @@ RESET:
     sta sound_param_byte_0
     jsr play_song
 
+  ; Turn on the vblank NMI, which runs the sound engine every frame.
+  ; Done last, so the NMI never runs before the engine is set up.
+  BIT PPUStatus
+  LDA #NMIonVBlank
+  STA PPUControl1
 
 MainLoop:
   JMP MainLoop

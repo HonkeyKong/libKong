@@ -2032,13 +2032,13 @@ stream_initialize:
 ;stream = sound_param_byte_1
 ;starting_read_address = sound_param_word_0
 
-    LDA #sound_param_byte_0
+    LDA sound_param_byte_0
     STA channel
-    LDA #sound_param_byte_1
+    LDA sound_param_byte_1
     STA stream
-    LDA #<sound_param_word_0
+    LDA sound_param_word_0
     STA starting_read_address
-    LDA #>sound_param_word_0
+    LDA sound_param_word_0+1
     STA starting_read_address+1
 
     ;Save x.
