@@ -134,11 +134,95 @@ RESET:
   STA PPUControl1
 
 MainLoop:
+  ; Wait for the next NMI, so the pad is read once per frame.
+  LDA nmis
+WaitFrame:
+  CMP nmis
+  BEQ WaitFrame
+
+  ; Buttons that went down this frame, in _b0.
+  JSR ReadController1
+  LDA BufferP1
+  EOR #$FF
+  AND ButtonsP1
+  STA _b0
+
+  ; Up/Down: next/previous song (0-6).
+  LDA _b0
+  AND #DPAD_UP
+  BEQ NotUp
+  LDA current_song
+  CMP #song_index_noise_arps
+  BEQ NotUp
+  INC current_song
+  JSR StartSong
+NotUp:
+  LDA _b0
+  AND #DPAD_DOWN
+  BEQ NotDown
+  LDA current_song
+  BEQ NotDown
+  DEC current_song
+  JSR StartSong
+NotDown:
+
+  ; A and B: sound effects (B is the DPCM one).
+  LDA _b0
+  AND #BUTTON_A
+  BEQ NotA
+  LDA #sfx_index_sfx_collide
+  STA sound_param_byte_0
+  LDA #soundeffect_one
+  STA sound_param_byte_1
+  JSR play_sfx
+NotA:
+  LDA _b0
+  AND #BUTTON_B
+  BEQ NotB
+  LDA #sfx_index_sfx_dpcm
+  STA sound_param_byte_0
+  LDA #soundeffect_two
+  STA sound_param_byte_1
+  JSR play_sfx
+NotB:
+
+  ; Start: pause or resume.
+  LDA _b0
+  AND #BUTTON_START
+  BEQ NotStart
+  LDA pause_flag
+  EOR #$01
+  STA pause_flag
+  BEQ Unpause
+  JSR pause_song
+  JMP NotStart
+Unpause:
+  JSR resume_song
+NotStart:
   JMP MainLoop
 
+StartSong:
+  LDA #$00
+  STA pause_flag
+  LDA current_song
+  STA sound_param_byte_0
+  JSR play_song
+  RTS
+
 NMI:
-  ;JMP MainLoop
+  ; The main loop runs too, so keep its registers.
+  PHA
+  TXA
+  PHA
+  TYA
+  PHA
   `soundengine_update
+  INC nmis
+  PLA
+  TAY
+  PLA
+  TAX
+  PLA
   RTI
 
   ; Skip to the end and set up our vector table.
